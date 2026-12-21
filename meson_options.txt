@@ -1,0 +1,16 @@
+option('liblanguage_build_root',
+  type: 'string',
+  value: '',
+  description: 'Path to a liblanguage source tree with a build/ directory (alternative to an installed liblanguage)')
+option('gtk',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the GTK4 example editor')
+option('introspection',
+  type: 'feature',
+  value: 'auto',
+  description: 'Generate GObject introspection data')
+option('test_data_root',
+  type: 'string',
+  value: '',
+  description: 'liblanguage data directory used by the tests (contains es/, en/, ...)')

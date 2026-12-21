@@ -1,0 +1,10 @@
+build/
+build-*/
+*.o
+*.so
+*.so.*
+compile_commands.json
+.cache/
+meson-logs/
+meson-private/
+subprojects/packagecache/
