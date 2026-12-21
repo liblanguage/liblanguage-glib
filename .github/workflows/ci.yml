@@ -21,14 +21,22 @@ jobs:
         with:
           repository: ${{ env.LL_LIBLANGUAGE_REPO }}
           ref: ${{ env.LL_LIBLANGUAGE_REF }}
-          path: .liblanguage
+          path: .deps/liblanguage
 
       - name: Checkout language data ${{ env.LL_DATA_TAG }}
         uses: actions/checkout@v4
         with:
           repository: ${{ env.LL_DATA_REPO }}
           ref: ${{ env.LL_DATA_TAG }}
-          path: .data-repo
+          path: .deps/liblanguage-data
+
+      - name: Move dependency checkouts outside the source tree
+        run: |
+          # Meson rejects absolute include paths that point inside the project
+          # source tree, so build/test dependencies must live elsewhere.
+          mv .deps/liblanguage "$RUNNER_TEMP/liblanguage"
+          mv .deps/liblanguage-data "$RUNNER_TEMP/liblanguage-data"
+          rmdir .deps
 
       - name: Install dependencies
         run: |
@@ -41,17 +49,17 @@ jobs:
 
       - name: Build liblanguage
         run: |
-          cmake -S .liblanguage -B .liblanguage/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build .liblanguage/build
+          cmake -S "$RUNNER_TEMP/liblanguage" -B "$RUNNER_TEMP/liblanguage/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/liblanguage/build"
 
       - name: Install and verify language data
-        run: python3 .liblanguage/scripts/fetch_data.py --repo .data-repo
+        run: python3 "$RUNNER_TEMP/liblanguage/scripts/fetch_data.py" --repo "$RUNNER_TEMP/liblanguage-data"
 
       - name: Configure binding
         run: |
           meson setup build \
-            -Dliblanguage_build_root="$PWD/.liblanguage" \
-            -Dtest_data_root="$PWD/.liblanguage/data" \
+            -Dliblanguage_build_root="$RUNNER_TEMP/liblanguage" \
+            -Dtest_data_root="$RUNNER_TEMP/liblanguage/data" \
             -Dgtk=enabled \
             -Dintrospection=enabled
 
