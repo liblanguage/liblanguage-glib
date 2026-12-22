@@ -25,6 +25,8 @@ const char *llg_language_get_name (const LlgLanguage *language);
 const char *llg_language_get_locale (const LlgLanguage *language);
 
 GPtrArray *llg_language_list_supported (void);
+gboolean llg_language_is_installed (const char *lang_code,
+                                    const char *data_dir);
 
 G_END_DECLS
 

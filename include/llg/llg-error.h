@@ -22,12 +22,13 @@ G_BEGIN_DECLS
  * @LLG_ENGINE_ERROR_OUT_OF_MEMORY: memory allocation failed
  * @LLG_ENGINE_ERROR_UNSUPPORTED_LANGUAGE: the language code is unknown
  * @LLG_ENGINE_ERROR_LANGUAGE_NOT_LOADED: the language is not loaded in the engine
- * @LLG_ENGINE_ERROR_LOAD_FAILED: language data could not be loaded
+ * @LLG_ENGINE_ERROR_LOAD_FAILED: the language data is damaged or incomplete
  * @LLG_ENGINE_ERROR_CHECK_FAILED: the grammar check failed
  * @LLG_ENGINE_ERROR_TEXT_TOO_LARGE: the text exceeds the configured limit
  * @LLG_ENGINE_ERROR_NOT_SUPPORTED: the operation is not supported
  * @LLG_ENGINE_ERROR_ABI_MISMATCH: liblanguage ABI mismatch
- * @LLG_ENGINE_ERROR_NOT_FOUND: a rule, category or resource was not found
+ * @LLG_ENGINE_ERROR_NOT_FOUND: a rule or category was not found, or there
+ *   is no data for the language (it is not installed)
  *
  * Errors reported by #LlgEngine.
  */

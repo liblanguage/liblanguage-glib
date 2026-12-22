@@ -1,4 +1,7 @@
+#include <string.h>
+
 #include <gio/gio.h>
+#include <glib/gstdio.h>
 #include <llg/llg.h>
 
 typedef struct
@@ -16,7 +19,9 @@ language_data_dir (const char *code)
   if (root == NULL || *root == '\0')
     return NULL;
 
-  return g_build_filename (root, code, NULL);
+  /* Regional variants share the data of the base language. */
+  g_autofree char *base = g_strndup (code, strcspn (code, "-"));
+  return g_build_filename (root, base, NULL);
 }
 
 static gboolean
@@ -175,6 +180,62 @@ test_unsupported_language (void)
 }
 
 static void
+test_missing_and_damaged_data (void)
+{
+  g_autoptr(LlgEngine) engine = llg_engine_new ();
+  g_autoptr(GError) error = NULL;
+  g_autofree char *dir = g_dir_make_tmp ("llg-test-XXXXXX", &error);
+  g_autofree char *bundle = NULL;
+
+  g_assert_no_error (error);
+  bundle = g_build_filename (dir, "language.llpack", NULL);
+
+  g_assert_false (llg_language_is_installed ("xx", dir));
+  g_assert_false (llg_language_is_installed ("pt-BR", dir));
+  g_assert_false (llg_engine_load_language (engine, "pt-BR", dir, &error));
+  g_assert_error (error, LLG_ENGINE_ERROR, LLG_ENGINE_ERROR_NOT_FOUND);
+  g_assert_nonnull (strstr (error->message, "not installed"));
+  g_clear_error (&error);
+
+  g_assert_true (g_file_set_contents (bundle, "LLBD", -1, &error));
+  g_assert_true (llg_language_is_installed ("pt-BR", dir));
+  g_assert_false (llg_engine_load_language (engine, "pt-BR", dir, &error));
+  g_assert_error (error, LLG_ENGINE_ERROR, LLG_ENGINE_ERROR_LOAD_FAILED);
+
+  g_assert_cmpint (g_remove (bundle), ==, 0);
+  g_assert_cmpint (g_rmdir (dir), ==, 0);
+}
+
+static void
+test_variants (void)
+{
+  static const struct { const char *code, *text, *rule; } cases[] = {
+    { "br", "Me a zo o vont da France.", "BR_TOPO" },
+    { "pt-BR", "Eu fui de autocarro para o trabalho.", "PT_BR_SIMPLE_REPLACE" },
+    { "de-CH", "Er sagte das er kommt.", "KOMMA_DASS" },
+    { "ca-ES-valencia", "El meva casa és gran.", "CONCORDANCES_DET_POSSESSIU" },
+  };
+
+  for (gsize i = 0; i < G_N_ELEMENTS (cases); i++)
+    {
+      g_autoptr(LlgEngine) engine = llg_engine_new ();
+      g_autoptr(GError) error = NULL;
+      g_autoptr(GPtrArray) matches = NULL;
+      g_autofree char *dir = language_data_dir (cases[i].code);
+
+      if (!load_language (engine, cases[i].code))
+        return;
+
+      g_assert_true (llg_language_is_installed (cases[i].code, dir));
+      matches = llg_engine_check (engine, cases[i].code, cases[i].text, NULL, &error);
+      g_assert_no_error (error);
+      g_assert_cmpuint (matches->len, ==, 1);
+      g_assert_true (g_str_has_prefix (llg_match_get_rule_id (g_ptr_array_index (matches, 0)),
+                                       cases[i].rule));
+    }
+}
+
+static void
 test_max_suggestions_property (void)
 {
   g_autoptr(LlgEngine) engine = llg_engine_new ();
@@ -195,6 +256,8 @@ main (int argc, char **argv)
   g_test_add_func ("/llg/engine/check-cancelled", test_check_cancelled);
   g_test_add_func ("/llg/engine/unload-language", test_unload_language);
   g_test_add_func ("/llg/engine/unsupported-language", test_unsupported_language);
+  g_test_add_func ("/llg/engine/missing-and-damaged-data", test_missing_and_damaged_data);
+  g_test_add_func ("/llg/engine/variants", test_variants);
   g_test_add_func ("/llg/engine/max-suggestions", test_max_suggestions_property);
 
   return g_test_run ();

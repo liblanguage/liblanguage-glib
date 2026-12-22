@@ -103,3 +103,25 @@ llg_language_list_supported (void)
 
   return languages;
 }
+
+/**
+ * llg_language_is_installed:
+ * @lang_code: a language code, e.g. "es" or "en-GB"
+ * @data_dir: (nullable): directory with the language data, or %NULL to use
+ *   the compiled-in default
+ *
+ * Checks whether there is data for a language, without loading it. A regional
+ * variant uses the data of its base language: for "en-GB", @data_dir is the
+ * directory of "en". Damaged data counts as installed; loading it fails with
+ * %LLG_ENGINE_ERROR_LOAD_FAILED.
+ *
+ * Returns: %TRUE if there is data for the language
+ */
+gboolean
+llg_language_is_installed (const char *lang_code,
+                           const char *data_dir)
+{
+  g_return_val_if_fail (lang_code != NULL, FALSE);
+
+  return ll_language_is_installed (lang_code, data_dir) != 0;
+}

@@ -37,6 +37,9 @@ LlgEngine *llg_engine_new (void);
  * harmless for the editor workflow; unload it with
  * llg_engine_unload_language().
  *
+ * Fails with %LLG_ENGINE_ERROR_NOT_FOUND when the language is not installed;
+ * llg_language_is_installed() tells it in advance.
+ *
  * Returns: %TRUE on success
  */
 gboolean llg_engine_load_language (LlgEngine *self,

@@ -31,7 +31,7 @@ if ll_build_root != ''
     link_args: ['-Wl,-rpath,' + (ll_build_root / 'build')],
   )
 else
-  ll_dep = dependency('liblanguage', version: '>= 0.2.0')
+  ll_dep = dependency('liblanguage', version: '>= 0.3.0')
 endif
 
 llg_inc = include_directories('include')

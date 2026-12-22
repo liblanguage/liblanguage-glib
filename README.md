@@ -18,7 +18,8 @@ other GI languages.
 - `LlgMatch`: boxed match objects with rule id, message, category, UTF-8 byte
   offsets, line/column and suggestions.
 - `LlgLanguage`: boxed language descriptions and a helper to list all
-  languages supported by the linked liblanguage build.
+  languages supported by the linked liblanguage build;
+  `llg_language_is_installed()` tells whether the data of one is there.
 - `GCancellable` support for checks; operations on one engine are serialized
   internally so checks can run in worker threads.
 - Errors are reported through the `LLG_ENGINE_ERROR` domain (cancellation uses
@@ -39,7 +40,7 @@ other GI languages.
 ## Requirements
 
 - GLib, GObject and GIO >= 2.66
-- liblanguage 0.2 (installed, or a checkout with a `build/` directory)
+- liblanguage 0.3 (installed, or a checkout with a `build/` directory)
 - GTK >= 4.12 for the example editor (optional)
 - Meson >= 1.0 and Ninja
 
@@ -76,8 +77,8 @@ LIBLANGUAGE_DATA_ROOT=/path/to/liblanguage/data ./build/examples/llg-editor
 ```
 
 Open, edit or pass a text file on the command line; the editor checks the text
-after a short pause and underlines the matches. Language can be switched from
-the header bar, and every match in the right panel applies its suggestion with
+after a short pause and underlines the matches. The header bar offers the
+languages and regional variants whose data is installed, and every match in the right panel applies its suggestion with
 one click.
 
 ## Using the binding
@@ -128,7 +129,7 @@ meson test -C build
 
 Without language data the data-dependent tests are skipped. The test suite
 covers language listing, synchronous and asynchronous checks, cancellation,
-unloading and error mapping.
+unloading, regional variants, missing or damaged data and error mapping.
 
 ## License
 

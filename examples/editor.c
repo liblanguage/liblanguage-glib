@@ -17,6 +17,8 @@ typedef struct
   guint match_index;
 } ErrorRange;
 
+#define NO_LANGUAGES_MESSAGE "No language data found; use --data-root"
+
 typedef struct
 {
   GtkWidget *window;
@@ -77,6 +79,18 @@ base_language_code (const char *code)
   const char *dash = strchr (code, '-');
 
   return dash != NULL ? g_strndup (code, dash - code) : g_strdup (code);
+}
+
+/* Regional variants share the data of the base language. */
+static char *
+language_data_dir (Editor *editor, const char *code)
+{
+  g_autofree char *base = base_language_code (code);
+
+  if (editor->data_root == NULL)
+    return NULL;
+
+  return g_build_filename (editor->data_root, base, NULL);
 }
 
 static char *
@@ -363,8 +377,13 @@ start_check (Editor *editor)
   CheckRequest *request;
   g_autofree char *text = NULL;
 
-  if (editor->current_language == NULL ||
-      editor->loading_language ||
+  if (editor->current_language == NULL)
+    {
+      set_status (editor, NO_LANGUAGES_MESSAGE);
+      return;
+    }
+
+  if (editor->loading_language ||
       !gtk_switch_get_active (GTK_SWITCH (editor->check_switch)))
     return;
 
@@ -486,11 +505,7 @@ static void
 load_language (Editor *editor, const char *lang_code)
 {
   LoadRequest *request;
-  g_autofree char *data_dir = NULL;
-  g_autofree char *base = base_language_code (lang_code);
-
-  if (editor->data_root != NULL)
-    data_dir = g_build_filename (editor->data_root, base, NULL);
+  g_autofree char *data_dir = language_data_dir (editor, lang_code);
 
   editor->loading_language = TRUE;
   gtk_widget_set_sensitive (editor->language_dropdown, FALSE);
@@ -511,7 +526,10 @@ on_language_changed (GtkDropDown *dropdown, GParamSpec *pspec, Editor *editor)
   guint index = gtk_drop_down_get_selected (dropdown);
 
   if (index == GTK_INVALID_LIST_POSITION || editor->codes[index] == NULL)
-    return;
+    {
+      set_status (editor, NO_LANGUAGES_MESSAGE);
+      return;
+    }
 
   /* Invalidate any in-flight check for the previous language. */
   editor->check_serial++;
@@ -902,9 +920,10 @@ create_header_bar (Editor *editor)
     {
       LlgLanguage *language = g_ptr_array_index (editor->languages, i);
       const char *code = llg_language_get_code (language);
+      g_autofree char *data_dir = language_data_dir (editor, code);
       g_autofree char *label = NULL;
 
-      if (strchr (code, '-') != NULL)
+      if (!llg_language_is_installed (code, data_dir))
         continue;
 
       editor->codes[count] = g_strdup (code);
