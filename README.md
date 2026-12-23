@@ -40,7 +40,7 @@ other GI languages.
 ## Requirements
 
 - GLib, GObject and GIO >= 2.66
-- liblanguage 0.3 (installed, or a checkout with a `build/` directory)
+- liblanguage 0.3 or later (installed, or a checkout with a `build/` directory)
 - GTK >= 4.12 for the example editor (optional)
 - Meson >= 1.0 and Ninja
 
